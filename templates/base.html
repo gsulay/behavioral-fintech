@@ -9,121 +9,35 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        /* Hide scrollbar for clean mobile UI */
+        /* Hide scrollbar for clean UI */
         ::-webkit-scrollbar {
             display: none;
         }
 
-        /* Sidebar Transition Logic */
-        .sidebar {
-            transition: width 0.3s ease;
-            width: 16rem;
-            /* w-64 */
-        }
-
-        .sidebar.collapsed {
-            width: 5rem;
-            /* w-20 */
-        }
-
-        .sidebar-text {
-            transition: opacity 0.2s ease, width 0.2s ease;
-            opacity: 1;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-
-        .sidebar.collapsed .sidebar-text {
-            opacity: 0;
-            width: 0;
-        }
-
-        /* Main Content Transition */
+        /* Padding to account for the sticky top header and fixed bottom navbar */
         .main-content {
-            transition: margin-left 0.3s ease;
-            margin-left: 16rem;
-            /* md:ml-64 */
-        }
-
-        .main-content.collapsed {
-            margin-left: 5rem;
-            /* md:ml-20 */
+            padding-bottom: 6rem;
         }
     </style>
 </head>
 
-<body class="bg-gray-900 text-white font-sans antialiased min-h-screen flex flex-col md:flex-row">
+<body class="bg-gray-900 text-white font-sans antialiased min-h-screen flex flex-col items-center">
 
-    <!-- Mobile Header -->
-    <div class="md:hidden bg-gray-800 p-4 sticky top-0 z-50 shadow-md flex justify-between items-center">
+    <!-- Universal Header -->
+    <div
+        class="w-full bg-gray-800 p-4 sticky top-0 z-40 shadow-md flex justify-between items-center border-b border-gray-700">
         <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">
-            Velocity Tracker</h1>
+            Velocity Tracker
+        </h1>
         {% if current_user.is_authenticated and current_user.first_name %}
-        <span class="text-xs font-medium text-gray-400 bg-gray-900 px-3 py-1 rounded-full border border-gray-700">Hey,
-            {{ current_user.first_name }}</span>
+        <span class="text-xs font-medium text-gray-400 bg-gray-900 px-3 py-1 rounded-full border border-gray-700">
+            Welcome, {{ current_user.first_name }}
+        </span>
         {% endif %}
     </div>
 
-    <!-- Desktop Sidebar -->
-    <nav id="desktopSidebar" class="sidebar hidden md:flex flex-col bg-gray-800 shadow-xl fixed h-full z-50">
-        <div class="p-6 flex items-center justify-between">
-            <div class="sidebar-text">
-                <h1
-                    class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">
-                    Velocity</h1>
-                {% if current_user.is_authenticated and current_user.first_name %}
-                <p class="text-sm text-gray-400 mt-2 font-medium">Welcome back, {{ current_user.first_name }}</p>
-                {% endif %}
-            </div>
-
-            <button onclick="toggleSidebar()"
-                class="text-gray-400 hover:text-white transition w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-700 mx-auto"
-                id="sidebarToggleBtn">
-                <i class="fa fa-chevron-left" id="sidebarToggleIcon"></i>
-            </button>
-        </div>
-        <div class="flex-1 px-4 space-y-2 mt-4 flex flex-col items-center sidebar-menu-items">
-            {% if current_user.is_authenticated %}
-            <a href="{{ url_for('index') }}"
-                class="flex items-center p-3 rounded-xl hover:bg-gray-700 transition w-full {{ 'bg-gray-700 text-blue-400' if request.endpoint == 'index' else 'text-gray-300' }}"
-                title="Track">
-                <i class="fa fa-plus-circle text-xl w-6 text-center"></i>
-                <span class="font-medium ml-3 sidebar-text">Track</span>
-            </a>
-            <a href="{{ url_for('dashboard') }}"
-                class="flex items-center p-3 rounded-xl hover:bg-gray-700 transition w-full {{ 'bg-gray-700 text-blue-400' if request.endpoint == 'dashboard' else 'text-gray-300' }}"
-                title="Insights">
-                <i class="fa fa-chart-pie text-xl w-6 text-center"></i>
-                <span class="font-medium ml-3 sidebar-text">Insights</span>
-            </a>
-            <a href="{{ url_for('profile_view') }}"
-                class="flex items-center p-3 rounded-xl hover:bg-gray-700 transition w-full {{ 'bg-gray-700 text-blue-400' if request.endpoint == 'profile_view' else 'text-gray-300' }}"
-                title="Profile">
-                <i class="fa fa-user text-xl w-6 text-center"></i>
-                <span class="font-medium ml-3 sidebar-text">Profile</span>
-            </a>
-            <a href="{{ url_for('virtual_tax') }}"
-                class="flex items-center p-3 rounded-xl hover:bg-gray-700 transition w-full {{ 'bg-gray-700 text-blue-400' if request.endpoint == 'virtual_tax' else 'text-gray-300' }}"
-                title="Virtual Pet">
-                <i class="fa fa-paw text-xl w-6 text-center"></i>
-                <span class="font-medium ml-3 sidebar-text">Virtual Pet</span>
-            </a>
-            {% endif %}
-        </div>
-        {% if current_user.is_authenticated %}
-        <div class="p-4 border-t border-gray-700 items-center w-full flex flex-col">
-            <a href="{{ url_for('logout') }}"
-                class="flex items-center p-3 rounded-xl hover:bg-red-900/30 text-red-400 transition w-full"
-                title="Logout">
-                <i class="fa fa-sign-out-alt text-xl w-6 text-center"></i>
-                <span class="font-medium ml-3 sidebar-text">Logout</span>
-            </a>
-        </div>
-        {% endif %}
-    </nav>
-
     <!-- Main Content Area -->
-    <main id="mainContent" class="main-content flex-1 p-4 pb-24 md:pb-4 md:p-8 overflow-y-auto">
+    <main id="mainContent" class="main-content w-full max-w-7xl flex-1 p-4 pb-32 md:p-8 md:pb-32 overflow-y-auto">
         {% with messages = get_flashed_messages() %}
         {% if messages %}
         {% for message in messages %}
@@ -138,35 +52,45 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Unified Bottom Navigation -->
     {% if current_user.is_authenticated %}
     <nav
-        class="md:hidden fixed bottom-0 w-full bg-gray-800/95 backdrop-blur shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] border-t border-gray-700 z-50 pb-safe">
-        <div class="flex justify-around items-center p-3">
+        class="fixed bottom-0 left-0 w-full bg-gray-800/95 backdrop-blur shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] border-t border-gray-700 z-50 pb-safe">
+        <div class="max-w-7xl mx-auto flex justify-around md:px-12 items-center p-3">
+
             <a href="{{ url_for('index') }}"
-                class="flex flex-col items-center space-y-1 p-2 {{ 'text-blue-400' if request.endpoint == 'index' else 'text-gray-400 hover:text-gray-200' }}">
-                <i class="fa fa-plus-circle text-2xl mb-1"></i>
-                <span class="text-[10px] font-medium uppercase tracking-wider">Track</span>
+                class="flex flex-col items-center space-y-1 p-2 md:flex-row md:space-y-0 md:space-x-3 transition {{ 'text-blue-400 scale-105' if request.endpoint == 'index' else 'text-gray-400 hover:text-gray-200 hover:scale-105' }}">
+                <i class="fa fa-plus-circle text-2xl md:text-xl mb-1 md:mb-0"></i>
+                <span class="text-[10px] md:text-sm font-medium uppercase tracking-wider">Track</span>
             </a>
+
             <a href="{{ url_for('dashboard') }}"
-                class="flex flex-col items-center space-y-1 p-2 {{ 'text-blue-400' if request.endpoint == 'dashboard' else 'text-gray-400 hover:text-gray-200' }}">
-                <i class="fa fa-chart-pie text-2xl mb-1"></i>
-                <span class="text-[10px] font-medium uppercase tracking-wider">Insights</span>
+                class="flex flex-col items-center space-y-1 p-2 md:flex-row md:space-y-0 md:space-x-3 transition {{ 'text-blue-400 scale-105' if request.endpoint == 'dashboard' else 'text-gray-400 hover:text-gray-200 hover:scale-105' }}">
+                <i class="fa fa-chart-pie text-2xl md:text-xl mb-1 md:mb-0"></i>
+                <span class="text-[10px] md:text-sm font-medium uppercase tracking-wider">Insights</span>
             </a>
-            <a href="{{ url_for('profile_view') }}"
-                class="flex flex-col items-center space-y-1 p-2 {{ 'text-blue-400' if request.endpoint == 'profile_view' else 'text-gray-400 hover:text-gray-200' }}">
-                <i class="fa fa-user text-2xl mb-1"></i>
-                <span class="text-[10px] font-medium uppercase tracking-wider">Profile</span>
-            </a>
+
             <a href="{{ url_for('virtual_tax') }}"
-                class="flex flex-col items-center space-y-1 p-2 {{ 'text-blue-400' if request.endpoint == 'virtual_tax' else 'text-gray-400 hover:text-gray-200' }}">
-                <i class="fa fa-paw text-2xl mb-1"></i>
-                <span class="text-[10px] font-medium uppercase tracking-wider">Pet</span>
+                class="flex flex-col items-center space-y-1 p-2 md:flex-row md:space-y-0 md:space-x-3 transition {{ 'text-blue-400 scale-105' if request.endpoint == 'virtual_tax' else 'text-gray-400 hover:text-gray-200 hover:scale-105' }}">
+                <i class="fa fa-paw text-2xl md:text-xl mb-1 md:mb-0"></i>
+                <span class="text-[10px] md:text-sm font-medium uppercase tracking-wider">Pet</span>
             </a>
+
+            <!-- Spacer for Desktop to push profile to the rightmost edge -->
+            <div class="hidden md:block flex-1"></div>
+
+            <!-- Exit Icon -->
             <a href="{{ url_for('logout') }}"
-                class="flex flex-col items-center space-y-1 p-2 text-gray-400 hover:text-red-400">
-                <i class="fa fa-sign-out-alt text-2xl mb-1"></i>
-                <span class="text-[10px] font-medium uppercase tracking-wider">Exit</span>
+                class="flex flex-col items-center space-y-1 p-2 md:flex-row md:space-y-0 md:space-x-3 text-gray-400 hover:text-red-400 hover:scale-105 transition">
+                <i class="fa fa-sign-out-alt text-2xl md:text-xl mb-1 md:mb-0"></i>
+                <span class="text-[10px] md:text-sm font-medium uppercase tracking-wider">Exit</span>
+            </a>
+
+            <!-- Profile (Rightmost) -->
+            <a href="{{ url_for('profile_view') }}"
+                class="flex flex-col items-center space-y-1 p-2 md:flex-row md:space-y-0 md:space-x-3 md:ml-4 transition {{ 'text-blue-400 scale-105' if request.endpoint == 'profile_view' else 'text-gray-400 hover:text-gray-200 hover:scale-105' }}">
+                <i class="fa fa-user text-2xl md:text-xl mb-1 md:mb-0"></i>
+                <span class="text-[10px] md:text-sm font-medium uppercase tracking-wider">Profile</span>
             </a>
         </div>
     </nav>
