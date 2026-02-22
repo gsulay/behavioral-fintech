@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-6 md:mt-10">
+    <div class="bg-gray-800 p-8 rounded-3xl shadow-2xl border border-gray-700">
+        <div class="text-center mb-8">
+            <div
+                class="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
+                <i class="fa fa-user-circle text-4xl text-white"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-white">Your Profile</h2>
+            <p class="text-gray-400 text-sm mt-1">Manage personal details and wage anchors</p>
+        </div>
+
+        <form method="POST" action="/profile" class="space-y-6">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">First Name</label>
+                    <input type="text" name="first_name" value="{{ current_user.first_name }}"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Last Name</label>
+                    <input type="text" name="last_name" value="{{ current_user.last_name }}"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-gray-700">
+                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Financial Core</h3>
+
+                <div class="mb-5 bg-gray-900/50 p-4 rounded-xl border border-indigo-500/30">
+                    <label class="flex items-start space-x-3 cursor-pointer">
+                        <div class="flex-shrink-0 mt-1">
+                            <input type="checkbox" name="use_arima_wage" {% if current_user.use_arima_wage %}checked{%
+                                endif %}
+                                class="form-checkbox h-5 w-5 text-indigo-500 rounded bg-gray-800 border-gray-600 focus:ring-indigo-500 focus:ring-offset-gray-900 transition">
+                        </div>
+                        <div>
+                            <span class="text-sm font-bold text-gray-200 block mb-1">Enable Smart Forecasting
+                                (ARIMA)</span>
+                            <p class="text-xs text-gray-400 leading-relaxed">
+                                Let the engine predict your baseline monthly wage using statistical machine learning
+                                based on your historical 'Income' logs. Requires at least 3 months of data to engage
+                                automatically, overriding the manual estimate below.
+                            </p>
+                        </div>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Estimated Monthly Wage</label>
+                    <p class="text-xs text-gray-500 mb-2">This is the baseline foundation for computing your Daily
+                        Velocity.</p>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span class="text-gray-500 font-medium">{{ current_user.currency_symbol }}</span>
+                        </div>
+                        <input type="number" step="0.01" name="estimated_monthly_wage"
+                            value="{{ current_user.estimated_monthly_wage }}" required
+                            class="w-full pl-8 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Behavioral Targets (50/30/20) -->
+            <div class="pt-4 border-t border-gray-700">
+                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Behavioral Targets</h3>
+                <p class="text-xs text-gray-500 mb-4">Define your ideal financial boundaries. <strong
+                        class="text-rose-400">Warning:</strong> Altering these dramatically shifts your dashboard
+                    velocity algorithms.</p>
+
+                <div class="grid grid-cols-3 gap-4 mb-2">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Needs %</label>
+                        <input type="number" name="target_needs" id="target_needs"
+                            value="{{ current_user.target_needs }}" min="1" max="100" required
+                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Wants %</label>
+                        <input type="number" name="target_wants" id="target_wants"
+                            value="{{ current_user.target_wants }}" min="1" max="100" required
+                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500 transition text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1">Goals %</label>
+                        <input type="number" name="target_goals" id="target_goals"
+                            value="{{ current_user.target_goals }}" min="1" max="100" required
+                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition text-center">
+                    </div>
+                </div>
+                <div id="split-error" class="hidden text-xs text-rose-500 font-bold text-center mt-2 animate-pulse">
+                    Targets must sum exactly to 100%.</div>
+            </div>
+
+            <button type="submit"
+                class="w-full mt-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-indigo-500/25 transition transform hover:-translate-y-0.5">
+                Save Profile
+            </button>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const needs = parseInt(document.getElementById('target_needs').value) || 0;
+        const wants = parseInt(document.getElementById('target_wants').value) || 0;
+        const goals = parseInt(document.getElementById('target_goals').value) || 0;
+
+        if (needs + wants + goals !== 100) {
+            e.preventDefault();
+            document.getElementById('split-error').classList.remove('hidden');
+        } else {
+            document.getElementById('split-error').classList.add('hidden');
+        }
+    });
+
+    // Auto-hide error on input
+    ['target_needs', 'target_wants', 'target_goals'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+            document.getElementById('split-error').classList.add('hidden');
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,547 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+            <h2
+                class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
+                Behavioral Insights</h2>
+            <p class="text-sm text-gray-500 font-medium mt-1">Global liquidity snapshot and velocity analysis.</p>
+        </div>
+
+        <!-- Timeframe Filter -->
+        <div class="bg-gray-800 rounded-xl p-1 border border-gray-700/50 inline-flex">
+            <button onclick="setTimeframe('week')" id="btn-week"
+                class="timeframe-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-all">This
+                Week</button>
+            <button onclick="setTimeframe('month')" id="btn-month"
+                class="timeframe-btn px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow-md transition-all">This
+                Month</button>
+            <button onclick="setTimeframe('all')" id="btn-all"
+                class="timeframe-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-all">All
+                Time</button>
+        </div>
+    </div>
+
+    <!-- Top 3 Leaks (HTML/Tailwind) -->
+    <!-- Top 3 Leaks (HTML/Tailwind) -->
+    <div class="bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-700/50">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                    <i class="fa fa-fire text-red-400"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white">Top Leaks</h3>
+            </div>
+            <select id="leakViewToggle" onchange="setLeakView(this.value)"
+                class="bg-gray-900 border border-gray-700 text-sm rounded-lg px-3 py-1 text-gray-300 focus:outline-none focus:border-indigo-500">
+                <option value="tag">By Custom Tag</option>
+                <option value="category">By Main Category</option>
+            </select>
+        </div>
+
+        <div id="leaksContainer" class="space-y-5">
+            <!-- Injected via JS -->
+            <div class="animate-pulse flex space-x-4">
+                <div class="flex-1 space-y-4 py-1">
+                    <div class="h-4 bg-gray-700 rounded w-3/4"></div>
+                    <div class="h-4 bg-gray-700 rounded w-1/2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- 50/30/20 Stacked Bars -->
+        <div class="bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-700/50">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
+                    <i class="fa fa-align-left text-blue-400"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white">50/30/20 Velocity</h3>
+            </div>
+            <div class="relative h-64 w-full">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Liquidity Doughnut -->
+        <div class="bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-700/50">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                    <i class="fa fa-chart-pie text-emerald-400"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white">Global Liquidity</h3>
+            </div>
+            <div class="relative h-64 w-full flex justify-center items-center">
+                <canvas id="doughnutChart"></canvas>
+                <!-- Net Worth Center Text -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-4">
+                    <span class="text-xs text-gray-500 font-bold uppercase tracking-widest mt-6">Net Worth</span>
+                    <span id="netWorthText" class="text-xl font-black text-white">{{ current_user.currency_symbol
+                        }}0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Human Capital Radar -->
+        <div class="bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-700/50 lg:col-span-2">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
+                    <i class="fa fa-heartbeat text-purple-400"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Human Capital Investment</h3>
+                    <p class="text-xs text-gray-400 mt-1">Velocity directed towards self-improvement & health</p>
+                </div>
+            </div>
+            <div class="relative h-80 w-full flex justify-center">
+                <canvas id="radarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions Table -->
+    <div class="bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-700/50">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center">
+                <i class="fa fa-list text-gray-300"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white">Recent Transactions</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-400">
+                <thead class="text-xs text-gray-500 uppercase bg-gray-900/50 rounded-t-lg">
+                    <tr>
+                        <th scope="col" class="px-6 py-4 font-semibold rounded-tl-lg">Date</th>
+                        <th scope="col" class="px-6 py-4 font-semibold">Category</th>
+                        <th scope="col" class="px-6 py-4 font-semibold">Bucket</th>
+                        <th scope="col" class="px-6 py-4 font-semibold">Tag</th>
+                        <th scope="col" class="px-6 py-4 font-semibold text-right">Amount</th>
+                        <th scope="col" class="px-6 py-4 font-semibold text-right rounded-tr-lg">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="transactionsTableBody" class="divide-y divide-gray-700">
+                    <!-- Injected via JS -->
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-gray-500">Loading transactions...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Styled Deletion Modal -->
+<div id="deletionModal"
+    class="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] hidden flex items-center justify-center transition-opacity duration-300 opacity-0 px-4">
+    <div class="bg-gray-900 w-full max-w-sm rounded-3xl border border-gray-800 shadow-2xl p-6 text-center transform scale-95 transition-transform duration-300"
+        id="deletionModalContent">
+        <div
+            class="w-16 h-16 bg-rose-500/20 rounded-full flex items-center justify-center text-rose-500 mx-auto mb-4 border border-rose-500/30">
+            <i class="fa fa-exclamation-triangle text-2xl"></i>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-2">Delete Transaction?</h3>
+        <p class="text-sm text-gray-400 mb-6">This action cannot be undone. Any associated pet feed will also be
+            revoked.</p>
+
+        <div class="flex gap-3">
+            <button onclick="closeDeletionModal()"
+                class="flex-1 bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded-xl transition">Cancel</button>
+            <button id="confirmDeleteBtn"
+                class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-rose-500/30 transition">Delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+</script>
+<script>
+    // JS Runtime User State
+    const currencyPrefix = "{{ current_user.currency_symbol }}";
+
+    let _pendingDeleteId = null;
+
+    function openDeletionModal(id) {
+        _pendingDeleteId = id;
+        const modal = document.getElementById('deletionModal');
+        const content = document.getElementById('deletionModalContent');
+
+        modal.classList.remove('hidden');
+        // trigger reflow
+        void modal.offsetWidth;
+
+        modal.classList.add('opacity-100');
+        modal.classList.remove('opacity-0');
+        content.classList.remove('scale-95');
+        content.classList.add('scale-100');
+    }
+
+    function closeDeletionModal() {
+        _pendingDeleteId = null;
+        const modal = document.getElementById('deletionModal');
+        const content = document.getElementById('deletionModalContent');
+
+        modal.classList.remove('opacity-100');
+        modal.classList.add('opacity-0');
+        content.classList.remove('scale-100');
+        content.classList.add('scale-95');
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
+    }
+
+    // Attach listener to confirm delete button after DOM loads, or just here.
+    document.addEventListener("DOMContentLoaded", () => {
+        const btn = document.getElementById('confirmDeleteBtn');
+        if (btn) {
+            btn.addEventListener('click', async () => {
+                if (!_pendingDeleteId) return;
+
+                const id = _pendingDeleteId;
+                closeDeletionModal();
+
+                try {
+                    const res = await fetch(`/api/v1/transactions/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+
+                    if (res.ok) {
+                        // Refresh all data modules to mirror the deletion instantly
+                        initDashboard();
+                    } else {
+                        console.error("Failed to delete the transaction");
+                        alert("Failed to delete transaction. Server error.");
+                    }
+                } catch (e) {
+                    console.error("Error calling delete endpoint", e);
+                }
+            });
+        }
+    });
+
+    // Chart Defaults for dark theme
+    Chart.defaults.color = '#9ca3af';
+    Chart.defaults.font.family = 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+    let charts = {};
+    let currentTimeframe = 'month';
+    let currentLeakView = 'tag';
+
+    async function initDashboard() {
+        fetchDashboardData();
+        fetchTransactionsData();
+    }
+
+    function setLeakView(val) {
+        currentLeakView = val;
+        fetchDashboardData();
+    }
+
+    function setTimeframe(tf) {
+        currentTimeframe = tf;
+
+        // Update button styles
+        document.querySelectorAll('.timeframe-btn').forEach(btn => {
+            btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md');
+            btn.classList.add('text-gray-400');
+        });
+
+        const activeBtn = document.getElementById(`btn-${tf}`);
+        activeBtn.classList.remove('text-gray-400');
+        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
+
+        // Re-fetch data
+        fetchDashboardData();
+        fetchTransactionsData();
+    }
+
+    async function fetchDashboardData() {
+        try {
+            const res = await fetch(`/api/v1/dashboard-metrics?timeframe=${currentTimeframe}&leak_view=${currentLeakView}`);
+            const data = await res.json();
+
+            renderLeaks(data.leaks);
+            renderBarChart(data.bar);
+            renderDoughnutChart(data.doughnut);
+            renderRadarChart(data.radar);
+
+        } catch (e) {
+            console.error("Failed to load dashboard metrics", e);
+        }
+    }
+
+    async function fetchTransactionsData() {
+        try {
+            const res = await fetch(`/api/v1/transactions?timeframe=${currentTimeframe}`);
+            const data = await res.json();
+            renderTransactionsTable(data.transactions);
+        } catch (e) {
+            console.error("Failed to load transactions", e);
+        }
+    }
+
+    function renderTransactionsTable(transactions) {
+        const tbody = document.getElementById('transactionsTableBody');
+        if (!transactions || transactions.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500 italic">No transactions found for this period.</td></tr>';
+            return;
+        }
+
+        let html = '';
+        transactions.forEach(t => {
+            const amountClass = t.is_virtual_tax ? 'text-indigo-400 font-medium' : 'text-white font-bold';
+            const icon = t.is_virtual_tax ? '<i class="fa fa-random text-xs mr-2 text-indigo-500"></i>' : '';
+
+            html += `
+                <tr class="hover:bg-gray-700/30 transition-colors">
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-300">${t.date}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-200">${icon}${t.category_label}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-xs font-semibold tracking-wider text-gray-400 uppercase">${t.bucket}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-700 text-gray-300">
+                            ${t.tag}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right ${amountClass}">
+                        ${currencyPrefix}${parseFloat(t.amount).toFixed(2)}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                        ${!t.is_virtual_tax ? `<button onclick="openDeletionModal(${t.id})" class="text-red-400 hover:text-red-300 transition-colors"><i class="fa fa-trash"></i></button>` : ''}
+                    </td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+    }
+
+    function renderLeaks(leaks) {
+        const container = document.getElementById('leaksContainer');
+        if (!leaks || leaks.length === 0) {
+            container.innerHTML = '<p class="text-gray-500 text-sm italic text-center py-4">No significant leaks detected yet.</p>';
+            return;
+        }
+
+        const maxCount = Math.max(...leaks.map(l => l.count));
+
+        // Define some nice gradient pairs based on index
+        const gradients = [
+            'from-red-500 to-orange-400',
+            'from-orange-500 to-yellow-400',
+            'from-yellow-500 to-yellow-300'
+        ];
+
+        let html = '';
+        leaks.forEach((leak, index) => {
+            const percentage = (leak.count / maxCount) * 100;
+            const grad = gradients[index % gradients.length];
+
+            html += `
+                <div class="relative">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="font-bold text-gray-200 capitalize">${leak.tag}</span>
+                        <span class="text-gray-400 font-medium">${leak.count} times</span>
+                    </div>
+                    <div class="w-full bg-gray-700/50 rounded-full h-3 backdrop-blur-sm overflow-hidden border border-gray-600/50">
+                        <div class="bg-gradient-to-r ${grad} h-3 rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(0,0,0,0.5)]" style="width: 0%" data-target-width="${percentage}%"></div>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+
+        // Trigger animations
+        setTimeout(() => {
+            const bars = container.querySelectorAll('[data-target-width]');
+            bars.forEach(bar => {
+                bar.style.width = bar.getAttribute('data-target-width');
+            });
+        }, 100);
+    }
+
+    function renderBarChart(barData) {
+        const ctx = document.getElementById('barChart').getContext('2d');
+        if (charts.bar) charts.bar.destroy();
+
+        charts.bar = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Needs (50%)', 'Wants (30%)', 'Goals (20%)'],
+                datasets: [
+                    {
+                        label: 'Actual Spend',
+                        data: barData.actual,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.8)', // blue
+                            'rgba(249, 115, 22, 0.8)', // orange
+                            'rgba(16, 185, 129, 0.8)'  // emerald
+                        ],
+                        borderRadius: 6,
+                        barPercentage: 0.6,
+                        categoryPercentage: 0.8
+                    },
+                    {
+                        label: 'Target Limit',
+                        data: barData.limit,
+                        backgroundColor: 'rgba(75, 85, 99, 0.3)', // gray
+                        borderWidth: 1,
+                        borderColor: 'rgba(156, 163, 175, 0.5)',
+                        borderDash: [5, 5],
+                        borderRadius: 6,
+                        barPercentage: 0.6,
+                        categoryPercentage: 0.8
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 12, usePointStyle: true }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                        titleColor: '#fff',
+                        bodyColor: '#e5e7eb',
+                        borderColor: 'rgba(75, 85, 99, 0.5)',
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: false, // We want them side-by-side or overlapping depending on design, MVP asks for stacked over gray limit
+                        grid: { color: 'rgba(55, 65, 81, 0.3)', drawBorder: false }
+                    },
+                    y: {
+                        stacked: false, // Override to overlay the bars if we want 'stacked over a gray limit bar based on user targets', we actually want them grouped or bullet-chart style. Let's group them for clarity.
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+
+    function renderDoughnutChart(dData) {
+        const ctx = document.getElementById('doughnutChart').getContext('2d');
+        if (charts.doughnut) charts.doughnut.destroy();
+
+        // Update center text
+        document.getElementById('netWorthText').innerText = currencyPrefix + (dData.net_worth || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        charts.doughnut = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Operating Cash', 'Emergency/Goals', 'Investments'],
+                datasets: [{
+                    data: [dData.operating, dData.emergency, dData.investments],
+                    backgroundColor: [
+                        'rgba(59, 130, 246, 0.8)', // blue
+                        'rgba(16, 185, 129, 0.8)', // emerald
+                        'rgba(139, 92, 246, 0.8)'  // violet
+                    ],
+                    borderColor: '#1f2937', // match bg-gray-800
+                    borderWidth: 4,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 12, usePointStyle: true, padding: 20 }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                        callbacks: {
+                            label: function (context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed !== null) {
+                                    label += currencyPrefix + context.parsed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function renderRadarChart(rData) {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if (charts.radar) charts.radar.destroy();
+
+        charts.radar = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: rData.labels,
+                datasets: [{
+                    label: `Investment Velocity (${currencyPrefix})`,
+                    data: rData.values,
+                    backgroundColor: 'rgba(168, 85, 247, 0.2)', // purple-500 with opacity
+                    borderColor: 'rgba(168, 85, 247, 1)',
+                    pointBackgroundColor: 'rgba(168, 85, 247, 1)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgba(168, 85, 247, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        min: 0,
+                        angleLines: { color: 'rgba(75, 85, 99, 0.5)' },
+                        grid: { color: 'rgba(75, 85, 99, 0.3)' },
+                        pointLabels: {
+                            color: '#e5e7eb',
+                            font: { size: 11, weight: '600' }
+                        },
+                        ticks: {
+                            display: false, // Hide numeric scale in radar for cleaner look
+                            stepSize: 50
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                        callbacks: {
+                            label: function (context) {
+                                return currencyPrefix + context.raw.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', initDashboard);
+</script>
+{% endblock %}

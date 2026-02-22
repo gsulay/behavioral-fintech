@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-xl mx-auto md:max-w-3xl">
+
+    <!-- Daily Velocity Header -->
+    <div
+        class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-3xl p-6 shadow-xl border border-gray-700/50 mb-8 relative overflow-hidden">
+        <!-- Abstract Decoration -->
+        <div class="absolute -right-16 -top-16 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl"></div>
+        <div class="absolute -left-16 -bottom-16 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl"></div>
+
+        <div class="text-center relative z-10">
+            <h2 class="text-sm font-semibold text-gray-400 tracking-widest uppercase mb-1">Daily Velocity</h2>
+            <!-- This will be populated dynamically, placeholder for now -->
+            <div id="velocityDisplay"
+                class="text-6xl md:text-7xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400 py-2">
+                {{ current_user.currency_symbol }}0.00
+            </div>
+            <p class="text-xs text-gray-500 mt-2 font-medium">Safe to spend today (Wants)</p>
+        </div>
+    </div>
+</div>
+
+<!-- Income Action Button -->
+{% set income_cat = categories | selectattr('bucket', 'equalto', 'Income') | first %}
+{% if income_cat %}
+<button
+    onclick='openModal("{{ income_cat.id }}", "{{ income_cat.label }}", "{{ income_cat.color }}", "{{ income_cat.icon }}", {{ income_cat.sub_tags | tojson | forceescape }})'
+    class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition-all duration-200 rounded-2xl p-4 flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/20 mb-8 border border-emerald-500/30">
+    <i class="fa fa-plus-circle text-2xl font-bold"></i>
+    <span class="text-lg font-bold">Log Income</span>
+</button>
+{% endif %}
+
+<!-- Quick-Tap Category Grid -->
+<h3 class="text-lg font-bold text-white mb-4 px-2 tracking-wide">Quick Track</h3>
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    {% for cat in categories %}
+    {% if cat.bucket != 'Income' %}
+    <button
+        onclick='openModal("{{ cat.id }}", "{{ cat.label }}", "{{ cat.color }}", "{{ cat.icon }}", {{ cat.sub_tags | tojson | forceescape }})'
+        class="bg-gray-800 hover:bg-gray-700 active:scale-95 transition-all duration-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-gray-700/50 shadow-lg group h-32">
+        <div
+            class="w-12 h-12 rounded-full {{ cat.color }} flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform">
+            <i class="fa {{ cat.icon }} text-xl"></i>
+        </div>
+        <span class="text-sm font-semibold text-gray-200 text-center leading-tight">{{ cat.label }}</span>
+    </button>
+    {% endif %}
+    {% endfor %}
+</div>
+
+</div>
+
+<!-- Input Modal -->
+<div id="trackModal"
+    class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-end md:items-center justify-center transition-opacity duration-300 opacity-0 px-0 md:px-4">
+    <div id="modalContent"
+        class="bg-gray-900 w-full md:max-w-md rounded-t-3xl md:rounded-3xl border border-gray-800 shadow-2xl transform translate-y-full md:translate-y-8 transition-transform duration-300">
+
+        <!-- Modal Header -->
+        <div
+            class="p-4 border-b border-gray-800 flex justify-between items-center bg-gray-900/50 rounded-t-3xl backdrop-blur-md">
+            <div class="flex items-center gap-3">
+                <div id="modalIconBox"
+                    class="w-10 h-10 rounded-full flex items-center justify-center text-white shadow-md">
+                    <i id="modalIcon" class="fa"></i>
+                </div>
+                <div>
+                    <h3 id="modalTitle" class="text-lg font-bold text-white leading-none">Category</h3>
+                    <p class="text-xs text-gray-500 mt-1">Add transaction</p>
+                </div>
+            </div>
+            <button onclick="closeModal()"
+                class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-700 transition">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Modal Body & Numpad Layout -->
+        <div class="p-6">
+            <!-- Amount Display -->
+            <div class="mb-6 flex justify-center">
+                <div class="relative inline-block border-b-2 border-gray-700 pb-1 w-full max-w-[200px]">
+                    <span class="absolute left-0 bottom-3 text-2xl text-gray-500 font-bold">{{
+                        current_user.currency_symbol }}</span>
+                    <input type="text" id="amountInput" readonly value="0.00"
+                        class="w-full bg-transparent text-5xl font-black text-white text-right focus:outline-none transition-all focus:border-blue-500">
+                </div>
+            </div>
+
+            <!-- Sub Tags -->
+            <div class="mb-6">
+                <div id="subTagsContainer" class="flex flex-wrap gap-2 justify-center items-center">
+                    <!-- Badges injected by JS -->
+                </div>
+                <!-- Custom Tag Input -->
+                <div id="customTagContainer" class="mt-3 flex gap-2 hidden transition-all">
+                    <input type="text" id="customTagInput" placeholder="Enter custom tag..." list="userCustomTags"
+                        autocomplete="off"
+                        class="flex-1 bg-gray-800 border-b border-gray-600 px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500 rounded-lg">
+                    <datalist id="userCustomTags">
+                        <!-- Options injected by JS -->
+                    </datalist>
+                    <button onclick="applyCustomTag()"
+                        class="bg-blue-600 hover:bg-blue-500 text-white rounded-lg px-4 text-sm font-bold transition">Add</button>
+                    <button onclick="toggleCustomTagInput(false)"
+                        class="text-gray-500 hover:text-white px-2 transition"><i class="fa fa-times"></i></button>
+                </div>
+            </div>
+
+            <!-- Custom Numpad -->
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <button onclick="numpadInput('1')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">1</button>
+                <button onclick="numpadInput('2')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">2</button>
+                <button onclick="numpadInput('3')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">3</button>
+                <button onclick="numpadInput('4')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">4</button>
+                <button onclick="numpadInput('5')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">5</button>
+                <button onclick="numpadInput('6')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">6</button>
+                <button onclick="numpadInput('7')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">7</button>
+                <button onclick="numpadInput('8')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">8</button>
+                <button onclick="numpadInput('9')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">9</button>
+                <button onclick="numpadInput('.')"
+                    class="h-14 bg-gray-800/50 rounded-xl text-xl font-bold text-gray-400 hover:bg-gray-700 transition">.</button>
+                <button onclick="numpadInput('0')"
+                    class="h-14 bg-gray-800 rounded-xl text-xl font-bold text-white hover:bg-gray-700 active:bg-gray-600 transition">0</button>
+                <button onclick="numpadBackspace()"
+                    class="h-14 bg-gray-800/50 rounded-xl text-xl font-bold text-red-400 hover:bg-gray-700 transition">
+                    <i class="fa fa-backspace"></i>
+                </button>
+            </div>
+
+            <!-- Submit Button -->
+            <button id="submitBtn" onclick="submitTransaction()"
+                class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-500/20 transition flex items-center justify-center gap-2">
+                <span>Confirm</span>
+                <i class="fa fa-check-circle"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentCategoryId = null;
+    let selectedTag = null;
+    let inputValue = "0.00";
+
+    async function openModal(id, label, color, icon, tags) {
+        currentCategoryId = id;
+        selectedTag = null;
+        inputValue = "0.00";
+        updateAmountDisplay();
+        toggleCustomTagInput(false);
+        document.getElementById('customTagInput').value = '';
+
+        // Fetch user's persistent custom tags for this category
+        try {
+            const tagRes = await fetch(`/api/v1/user-tags/${id}`);
+            const tagData = await tagRes.json();
+            const datalist = document.getElementById('userCustomTags');
+            datalist.innerHTML = '';
+            if (tagData.tags) {
+                tagData.tags.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t;
+                    datalist.appendChild(opt);
+                });
+            }
+        } catch (e) { console.error("Could not fetch tags", e); }
+
+        // Update UI
+        document.getElementById('modalTitle').innerText = label;
+
+        const iconBox = document.getElementById('modalIconBox');
+        iconBox.className = `w-10 h-10 rounded-full flex items-center justify-center text-white shadow-md ${color}`;
+
+        document.getElementById('modalIcon').className = `fa ${icon}`;
+
+        // Render Tags
+        const tagsContainer = document.getElementById('subTagsContainer');
+        tagsContainer.innerHTML = '';
+        tags.forEach(tag => {
+            const btn = document.createElement('button');
+            btn.innerText = tag;
+            btn.className = 'px-4 py-2 rounded-full text-sm font-medium border border-gray-600 text-gray-300 hover:border-blue-500 hover:text-white transition-all bg-gray-800 tag-btn';
+            btn.onclick = () => selectTag(btn, tag);
+            tagsContainer.appendChild(btn);
+        });
+
+        // Add '+' button for custom tag
+        const addBtn = document.createElement('button');
+        addBtn.innerHTML = '<i class="fa fa-plus"></i>';
+        addBtn.className = 'w-9 h-9 rounded-full flex items-center justify-center border border-dashed border-gray-500 text-gray-400 hover:text-white hover:border-blue-500 hover:bg-gray-800 transition-all';
+        addBtn.onclick = () => toggleCustomTagInput(true);
+        tagsContainer.appendChild(addBtn);
+
+        // Show Modal with animation
+        const modal = document.getElementById('trackModal');
+        const content = document.getElementById('modalContent');
+
+        modal.classList.remove('hidden');
+        // trigger reflow
+        void modal.offsetWidth;
+
+        modal.classList.add('opacity-100');
+        modal.classList.remove('opacity-0');
+
+        content.classList.remove('translate-y-full', 'md:translate-y-8');
+        content.classList.add('translate-y-0');
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('trackModal');
+        const content = document.getElementById('modalContent');
+
+        modal.classList.remove('opacity-100');
+        modal.classList.add('opacity-0');
+
+        content.classList.remove('translate-y-0');
+        content.classList.add('translate-y-full', 'md:translate-y-8');
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            currentCategoryId = null;
+        }, 300);
+    }
+
+    function selectTag(btn, tag) {
+        // Deselect all generic buttons
+        const container = document.getElementById('subTagsContainer');
+        Array.from(container.querySelectorAll('.tag-btn')).forEach(child => {
+            child.classList.remove('bg-blue-600', 'border-blue-500', 'text-white');
+            child.classList.add('border-gray-600', 'text-gray-300', 'bg-gray-800');
+        });
+
+        if (selectedTag === tag) {
+            // Toggle off
+            selectedTag = null;
+        } else {
+            // Toggle on
+            selectedTag = tag;
+            if (btn) {
+                btn.classList.remove('border-gray-600', 'text-gray-300', 'bg-gray-800');
+                btn.classList.add('bg-blue-600', 'border-blue-500', 'text-white');
+            }
+        }
+    }
+
+    function toggleCustomTagInput(show) {
+        const container = document.getElementById('customTagContainer');
+        const input = document.getElementById('customTagInput');
+        if (show) {
+            container.classList.remove('hidden');
+            input.focus();
+        } else {
+            container.classList.add('hidden');
+        }
+    }
+
+    function applyCustomTag() {
+        const val = document.getElementById('customTagInput').value.trim();
+        if (!val) return;
+
+        // Deselect current
+        selectTag(null, null);
+
+        // Create new active button visually
+        const tagsContainer = document.getElementById('subTagsContainer');
+
+        // Remove existing custom if any
+        const existingCustom = document.getElementById('userCustomTagBtn');
+        if (existingCustom) existingCustom.remove();
+
+        const btn = document.createElement('button');
+        btn.id = 'userCustomTagBtn';
+        btn.innerText = val;
+        btn.className = 'px-4 py-2 rounded-full text-sm font-medium border border-blue-500 text-white transition-all bg-blue-600 tag-btn';
+        btn.onclick = () => selectTag(btn, val);
+
+        // Insert before the '+' button
+        tagsContainer.insertBefore(btn, tagsContainer.lastChild);
+
+        selectedTag = val;
+        toggleCustomTagInput(false);
+    }
+
+    // Custom Numpad Logic
+    function numpadInput(val) {
+        if (inputValue === "0.00") {
+            if (val === '.') inputValue = "0.";
+            else inputValue = val;
+        } else {
+            if (val === '.' && inputValue.includes('.')) return;
+            // Limit to 2 decimal places
+            if (inputValue.includes('.')) {
+                const parts = inputValue.split('.');
+                if (parts[1].length >= 2) return;
+            }
+            inputValue += val;
+        }
+        updateAmountDisplay();
+    }
+
+    function numpadBackspace() {
+        if (inputValue.length <= 1) {
+            inputValue = "0.00";
+        } else {
+            inputValue = inputValue.slice(0, -1);
+            if (inputValue === "") inputValue = "0.00";
+        }
+        updateAmountDisplay();
+    }
+
+    function updateAmountDisplay() {
+        const display = document.getElementById('amountInput');
+        // If it looks like a clean integer and we want to format it, we can.
+        // For simplicity, just show the string.
+        display.value = inputValue;
+
+        // Add a slight pulse effect
+        display.classList.add('text-blue-400');
+        setTimeout(() => display.classList.remove('text-blue-400'), 150);
+    }
+
+    async function submitTransaction() {
+        const amount = parseFloat(inputValue);
+        if (isNaN(amount) || amount <= 0) {
+            // Shake effect for error
+            const input = document.getElementById('amountInput');
+            input.classList.add('translate-x-2');
+            setTimeout(() => input.classList.remove('translate-x-2'), 100);
+            return;
+        }
+
+        const btn = document.getElementById('submitBtn');
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Processing...';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/api/transactions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    category_id: currentCategoryId,
+                    amount: amount,
+                    tag: selectedTag
+                })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                // Success styling
+                btn.classList.remove('bg-blue-600', 'hover:bg-blue-500');
+                btn.classList.add('bg-green-500');
+                btn.innerHTML = '<i class="fa fa-check"></i> Success';
+
+                // Fetch new velocity
+                fetchVelocity();
+
+                // Close modal after delay
+                setTimeout(() => {
+                    closeModal();
+                    // Reset styling
+                    btn.classList.add('bg-blue-600', 'hover:bg-blue-500');
+                    btn.classList.remove('bg-green-500');
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                }, 800);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            btn.innerHTML = 'Error! Try Again';
+            btn.classList.add('bg-red-500');
+            setTimeout(() => {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                btn.classList.remove('bg-red-500');
+            }, 2000);
+        }
+    }
+
+    async function fetchVelocity() {
+        try {
+            const res = await fetch('/api/v1/dashboard-metrics');
+            const data = await res.json();
+            const el = document.getElementById('velocityDisplay');
+            if (data.velocity !== undefined) {
+                el.innerText = '$' + parseFloat(data.velocity).toFixed(2);
+            }
+        } catch (e) {
+            console.error("Failed to fetch velocity");
+        }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', fetchVelocity);
+</script>
+{% endblock %}
